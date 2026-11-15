@@ -1,6 +1,6 @@
 // 🎯 APLICAÇÃO PRINCIPAL - Gestão de OS (VERSÃO 2 ATUALIZADA)
 
-import supabase, { TABELA_ORDENS_SERVICO, TABELA_TECNICO_PADRAO } from './supabase.js';
+import supabase, { TABELA_ORDENS_SERVICO, TABELA_TECNICO_PADRAO, authPronta } from './supabase.js';
 import {
   formatarData,
   formatarMoeda,
@@ -107,6 +107,7 @@ function executarAcaoConfirmada() {
 async function inicializar() {
   console.log('🚀 Iniciando aplicação v2...');
   atualizarIconeTema(document.documentElement.getAttribute('data-theme') || 'dark');
+  await authPronta; // garante sessão (login anônimo) antes de ler o banco
   await carregarOS();
   await carregarTecnicoPadrao();
   renderizar();

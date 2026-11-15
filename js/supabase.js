@@ -43,8 +43,10 @@ async function inicializarAuth() {
   }
 }
 
-// Chamar ao carregar
-inicializarAuth();
+// Chamar ao carregar. A promessa é exportada para o app.js esperar o login
+// terminar antes de consultar o banco — sem isso, numa sessão nova a consulta
+// sai antes do login, o RLS devolve 0 linhas e a lista de OS aparece vazia.
+export const authPronta = inicializarAuth();
 
 // IMPORTANTE: EXPORTAR PARA APP.JS
 export default supabase;
