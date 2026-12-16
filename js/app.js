@@ -371,6 +371,9 @@ function renderizar() {
   const dataInicio = document.getElementById('filtroDataInicio').value;
   const dataFim = document.getElementById('filtroDataFim').value;
 
+  const filtroPeriodo = document.getElementById('filtroPeriodo').value;
+  const filtroStatus = document.getElementById('filtroStatus').value;
+
   // Filtrar dados
   let filtrados = lista_os.filter(os => {
     // Busca inteligente: cliente, número da OS, aparelho, marca ou status (tolera acentos)
@@ -385,7 +388,10 @@ function renderizar() {
     const matchDataInicio = !dataInicio || os.data_abertura >= dataInicio;
     const matchDataFim = !dataFim || os.data_abertura <= dataFim;
 
-    return matchBusca && matchDataInicio && matchDataFim;
+    const matchPeriodo = !filtroPeriodo || os.periodo_visita === filtroPeriodo;
+    const matchStatus = !filtroStatus || os.status === filtroStatus;
+
+    return matchBusca && matchDataInicio && matchDataFim && matchPeriodo && matchStatus;
   });
 
   // Ordenar pela coluna escolhida pelo usuário (data, cliente ou status)
@@ -483,6 +489,13 @@ function atualizarIconeTema(tema) {
   if (btn) btn.textContent = tema === 'dark' ? '☀️' : '🌙';
 }
 
+// ========== FATURAMENTO ==========
+// Só OS aprovada conta como faturamento (visita, garantia e desistência não somam)
+function valorFaturado(os) {
+  if (os.status !== 'Aprovada') return 0;
+  return (os.valor_servico || 0) + (os.valor_pecas || 0);
+}
+
 // ========== ATUALIZAR ESTATÍSTICAS ==========
 function atualizarEstatisticas(lista = lista_os) {
   const total = lista.length;
@@ -490,7 +503,7 @@ function atualizarEstatisticas(lista = lista_os) {
   const garantia = lista.filter(o => o.status === 'Garantia').length;
   const aprovada = lista.filter(o => o.status === 'Aprovada').length;
   const desistencia = lista.filter(o => o.status === 'Desistência').length;
-  const faturamento = lista.reduce((sum, o) => sum + (o.valor_servico + o.valor_pecas || 0), 0);
+  const faturamento = lista.reduce((soma, os) => soma + valorFaturado(os), 0);
   
   document.getElementById('sTotal').textContent = total;
   document.getElementById('sVisita').textContent = visita;

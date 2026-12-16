@@ -281,6 +281,43 @@ tbody tr.os-atendida td {
   color: var(--fetec-green-text);
 }
 
+/* Explicação exibida ao passar o mouse (ou tocar/focar) no card */
+.stat-card.com-tooltip {
+  position: relative;
+  cursor: help;
+}
+
+.stat-card.com-tooltip:hover,
+.stat-card.com-tooltip:focus {
+  z-index: 20;
+}
+
+.tooltip-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  padding: 8px 10px;
+  border: 1px solid var(--fetec-green);
+  border-radius: 8px;
+  background: var(--fetec-dark);
+  color: var(--fetec-white);
+  font-size: 0.75em;
+  line-height: 1.4;
+  text-align: left;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+
+.com-tooltip:hover .tooltip-card,
+.com-tooltip:focus .tooltip-card {
+  opacity: 1;
+  visibility: visible;
+}
+
 /* ========== CARDS ========== */
 .card {
   background: linear-gradient(135deg, var(--fetec-gray), var(--fetec-gray-light));
@@ -689,6 +726,32 @@ tbody tr:nth-child(even) {
 
 .th-ordenavel:hover {
   background: rgba(0, 220, 65, 0.25);
+}
+
+/* Filtro dentro do cabeçalho da tabela (período e status) */
+.filtro-coluna {
+  display: block;
+  margin-top: 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--fetec-border);
+  border-radius: 6px;
+  background: var(--fetec-gray-light);
+  color: var(--fetec-white);
+  font: inherit;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+/* Destaca a coluna que está com filtro ativo */
+.filtro-coluna:has(option:not([value=""]):checked) {
+  border-color: var(--fetec-green);
+  box-shadow: 0 0 0 1px var(--fetec-green);
+}
+
+thead th {
+  vertical-align: top;
 }
 
 /* ========== TOAST (NOTIFICAÇÕES) ========== */

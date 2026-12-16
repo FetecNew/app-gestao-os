@@ -95,9 +95,10 @@
         <div class="label">Desistência</div>
         <div class="number" id="sDesistencia">0</div>
       </div>
-      <div class="stat-card teal">
-        <div class="label">Faturamento</div>
+      <div class="stat-card teal com-tooltip" tabindex="0" aria-describedby="dicaFaturamento">
+        <div class="label">Faturamento ℹ️</div>
         <div class="number" id="sFaturamento">R$ 0</div>
+        <div class="tooltip-card" role="tooltip" id="dicaFaturamento">São somadas apenas as OS com status Aprovada. Visita, Garantia e Desistência não entram.</div>
       </div>
     </div>
 
@@ -125,9 +126,23 @@
                 <th class="th-ordenavel" onclick="alternarOrdenacao('cliente')" title="Clique para ordenar por cliente">Cliente <span id="iconeOrdenacaoCliente">↕️</span></th>
                 <th>Aparelho</th>
                 <th>Valor</th>
-                <th>Período</th>
+                <th>Período
+                  <select id="filtroPeriodo" class="filtro-coluna" onchange="renderizar()" aria-label="Filtrar por período" title="Filtrar por período">
+                    <option value="">Todos</option>
+                    <option value="Manhã">Manhã</option>
+                    <option value="Tarde">Tarde</option>
+                  </select>
+                </th>
                 <th>Campanha</th>
-                <th class="th-ordenavel" onclick="alternarOrdenacao('status')" title="Clique para ordenar por status">Status <span id="iconeOrdenacaoStatus">↕️</span></th>
+                <th class="th-ordenavel" onclick="alternarOrdenacao('status')" title="Clique para ordenar por status">Status <span id="iconeOrdenacaoStatus">↕️</span>
+                  <select id="filtroStatus" class="filtro-coluna" onclick="event.stopPropagation()" onchange="renderizar()" aria-label="Filtrar por status" title="Filtrar por status">
+                    <option value="">Todos</option>
+                    <option value="Visita">Visita</option>
+                    <option value="Garantia">Garantia</option>
+                    <option value="Aprovada">Aprovada</option>
+                    <option value="Desistência">Desistência</option>
+                  </select>
+                </th>
                 <th>Atendido</th>
                 <th>Ações</th>
               </tr>
