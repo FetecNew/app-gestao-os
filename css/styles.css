@@ -741,13 +741,58 @@ tbody tr:nth-child(even) {
   font-weight: 500;
   text-transform: none;
   letter-spacing: normal;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 /* Destaca a coluna que está com filtro ativo */
-.filtro-coluna:has(option:not([value=""]):checked) {
+.filtro-coluna.ativo {
   border-color: var(--fetec-green);
   box-shadow: 0 0 0 1px var(--fetec-green);
+}
+
+.filtro-painel {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  padding: 8px;
+  border: 1px solid var(--fetec-green);
+  border-radius: 8px;
+  background: var(--fetec-dark);
+  color: var(--fetec-white);
+  font-size: 0.85em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+.filtro-painel[hidden] {
+  display: none;
+}
+
+.filtro-painel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.filtro-painel label:hover {
+  background: rgba(0, 220, 65, 0.15);
+}
+
+.filtro-painel input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--fetec-green);
+  cursor: pointer;
+}
+
+.filtro-painel .btn {
+  margin-top: 4px;
 }
 
 thead th {

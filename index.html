@@ -7,7 +7,7 @@
   
   <!-- ESTILOS FETEC -->
   <!-- Ao publicar mudancas de CSS/JS, atualize o ?v= para o navegador nao usar a versao antiga -->
-  <link rel="stylesheet" href="css/styles.css?v=20261216">
+  <link rel="stylesheet" href="css/styles.css?v=20261216b">
   
   <!-- FAVICON -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2300DC41'/><text x='50' y='65' font-size='60' font-weight='bold' fill='%230A0A0A'>⚙</text></svg>">
@@ -128,21 +128,11 @@
                 <th>Aparelho</th>
                 <th>Valor</th>
                 <th>Período
-                  <select id="filtroPeriodo" class="filtro-coluna" onchange="renderizar()" aria-label="Filtrar por período" title="Filtrar por período">
-                    <option value="">Todos</option>
-                    <option value="Manhã">Manhã</option>
-                    <option value="Tarde">Tarde</option>
-                  </select>
+                  <button type="button" class="filtro-coluna" id="btnFiltroPeriodo" onclick="event.stopPropagation(); alternarFiltroColuna('Periodo')" aria-haspopup="true" aria-expanded="false" aria-controls="painelFiltroPeriodo" title="Filtrar por período"><span id="textoFiltroPeriodo">Todos</span> ▾</button>
                 </th>
                 <th>Campanha</th>
                 <th class="th-ordenavel" onclick="alternarOrdenacao('status')" title="Clique para ordenar por status">Status <span id="iconeOrdenacaoStatus">↕️</span>
-                  <select id="filtroStatus" class="filtro-coluna" onclick="event.stopPropagation()" onchange="renderizar()" aria-label="Filtrar por status" title="Filtrar por status">
-                    <option value="">Todos</option>
-                    <option value="Visita">Visita</option>
-                    <option value="Garantia">Garantia</option>
-                    <option value="Aprovada">Aprovada</option>
-                    <option value="Desistência">Desistência</option>
-                  </select>
+                  <button type="button" class="filtro-coluna" id="btnFiltroStatus" onclick="event.stopPropagation(); alternarFiltroColuna('Status')" aria-haspopup="true" aria-expanded="false" aria-controls="painelFiltroStatus" title="Filtrar por status"><span id="textoFiltroStatus">Todos</span> ▾</button>
                 </th>
                 <th>Atendido</th>
                 <th>Ações</th>
@@ -346,8 +336,22 @@
 
   <!-- ========== SCRIPTS ========== -->
   <!-- Biblioteca Supabase (expõe window.supabase) -->
+  <!-- Painéis dos filtros de coluna (fora da tabela para não serem cortados pela rolagem) -->
+  <div class="filtro-painel" id="painelFiltroPeriodo" role="group" aria-label="Filtrar por período" hidden>
+    <label><input type="checkbox" value="Manhã" onchange="renderizar()"> 🌅 Manhã</label>
+    <label><input type="checkbox" value="Tarde" onchange="renderizar()"> 🌤️ Tarde</label>
+    <button type="button" class="btn btn-outline btn-sm" onclick="limparFiltroColuna('Periodo')">✕ Limpar</button>
+  </div>
+  <div class="filtro-painel" id="painelFiltroStatus" role="group" aria-label="Filtrar por status" hidden>
+    <label><input type="checkbox" value="Visita" onchange="renderizar()"> 🟠 Visita</label>
+    <label><input type="checkbox" value="Garantia" onchange="renderizar()"> 🔄 Garantia</label>
+    <label><input type="checkbox" value="Aprovada" onchange="renderizar()"> ✅ Aprovada</label>
+    <label><input type="checkbox" value="Desistência" onchange="renderizar()"> ❌ Desistência</label>
+    <button type="button" class="btn btn-outline btn-sm" onclick="limparFiltroColuna('Status')">✕ Limpar</button>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Tipo "module" permite usar import/export -->
-  <script type="module" src="js/app.js?v=20261216"></script>
+  <script type="module" src="js/app.js?v=20261216b"></script>
 </body>
 </html>

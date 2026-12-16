@@ -360,6 +360,75 @@ function alternarOrdenacao(campo) {
   renderizar();
 }
 
+// ========== FILTROS DE COLUNA (SELEÇÃO MÚLTIPLA) ==========
+const FILTROS_COLUNA = ['Periodo', 'Status'];
+
+function obterFiltroColuna(coluna) {
+  return [...document.querySelectorAll(`#painelFiltro${coluna} input:checked`)].map(item => item.value);
+}
+
+function atualizarBotaoFiltro(coluna, marcados) {
+  document.getElementById(`textoFiltro${coluna}`).textContent =
+    marcados.length === 0 ? 'Todos'
+      : marcados.length === 1 ? marcados[0]
+        : `${marcados.length} selecionados`;
+  const botao = document.getElementById(`btnFiltro${coluna}`);
+  botao.classList.toggle('ativo', marcados.length > 0);
+  botao.title = marcados.length > 0 ? `Filtrando: ${marcados.join(', ')}` : 'Filtrar (marque um ou mais itens)';
+}
+
+function posicionarPainelFiltro(coluna) {
+  const painel = document.getElementById(`painelFiltro${coluna}`);
+  const botao = document.getElementById(`btnFiltro${coluna}`).getBoundingClientRect();
+  const maxEsquerda = document.documentElement.clientWidth - painel.offsetWidth - 8;
+  const maxTopo = window.innerHeight - painel.offsetHeight - 8;
+  painel.style.top = `${Math.max(8, Math.min(botao.bottom + 4, maxTopo))}px`;
+  painel.style.left = `${Math.max(8, Math.min(botao.left, maxEsquerda))}px`;
+}
+
+function fecharFiltrosColuna() {
+  FILTROS_COLUNA.forEach(coluna => {
+    document.getElementById(`painelFiltro${coluna}`).hidden = true;
+    document.getElementById(`btnFiltro${coluna}`).setAttribute('aria-expanded', 'false');
+  });
+}
+
+function alternarFiltroColuna(coluna) {
+  const painel = document.getElementById(`painelFiltro${coluna}`);
+  const abrir = painel.hidden;
+  fecharFiltrosColuna();
+  if (!abrir) return;
+  painel.hidden = false;
+  document.getElementById(`btnFiltro${coluna}`).setAttribute('aria-expanded', 'true');
+  posicionarPainelFiltro(coluna);
+  painel.querySelector('input').focus({ preventScroll: true });
+}
+
+function limparFiltroColuna(coluna) {
+  document.querySelectorAll(`#painelFiltro${coluna} input`).forEach(item => { item.checked = false; });
+  fecharFiltrosColuna();
+  renderizar();
+}
+
+function painelFiltroAberto() {
+  return FILTROS_COLUNA.find(coluna => !document.getElementById(`painelFiltro${coluna}`).hidden);
+}
+
+// Clique fora ou Esc fecha; ao rolar/redimensionar, o painel acompanha o botão
+document.addEventListener('click', (evento) => {
+  if (!evento.target.closest('.filtro-painel')) fecharFiltrosColuna();
+});
+document.addEventListener('keydown', (evento) => {
+  const coluna = evento.key === 'Escape' && painelFiltroAberto();
+  if (!coluna) return;
+  fecharFiltrosColuna();
+  document.getElementById(`btnFiltro${coluna}`).focus();
+});
+['scroll', 'resize'].forEach(tipo => window.addEventListener(tipo, () => {
+  const coluna = painelFiltroAberto();
+  if (coluna) posicionarPainelFiltro(coluna);
+}, true));
+
 // ========== RENDERIZAR TABELA ==========
 function renderizar() {
   // Múltiplos termos separados por vírgula = busca "OU" (ex: "visita, garantia")
@@ -371,8 +440,11 @@ function renderizar() {
   const dataInicio = document.getElementById('filtroDataInicio').value;
   const dataFim = document.getElementById('filtroDataFim').value;
 
-  const filtroPeriodo = document.getElementById('filtroPeriodo').value;
-  const filtroStatus = document.getElementById('filtroStatus').value;
+  // Nenhum item marcado = sem filtro na coluna
+  const periodosMarcados = obterFiltroColuna('Periodo');
+  const statusMarcados = obterFiltroColuna('Status');
+  atualizarBotaoFiltro('Periodo', periodosMarcados);
+  atualizarBotaoFiltro('Status', statusMarcados);
 
   // Filtrar dados
   let filtrados = lista_os.filter(os => {
@@ -388,8 +460,8 @@ function renderizar() {
     const matchDataInicio = !dataInicio || os.data_abertura >= dataInicio;
     const matchDataFim = !dataFim || os.data_abertura <= dataFim;
 
-    const matchPeriodo = !filtroPeriodo || os.periodo_visita === filtroPeriodo;
-    const matchStatus = !filtroStatus || os.status === filtroStatus;
+    const matchPeriodo = periodosMarcados.length === 0 || periodosMarcados.includes(os.periodo_visita);
+    const matchStatus = statusMarcados.length === 0 || statusMarcados.includes(os.status);
 
     return matchBusca && matchDataInicio && matchDataFim && matchPeriodo && matchStatus;
   });
@@ -737,6 +809,8 @@ document.addEventListener('DOMContentLoaded', inicializar);
 window.salvarOS = salvarOS;
 window.excluirOS = excluirOS;
 window.renderizar = renderizar;
+window.alternarFiltroColuna = alternarFiltroColuna;
+window.limparFiltroColuna = limparFiltroColuna;
 window.abrirNovaOS = abrirNovaOS;
 window.fecharModal = fecharModal;
 window.verOS = verOS;
