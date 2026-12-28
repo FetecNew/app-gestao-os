@@ -981,3 +981,370 @@ thead th {
 ::-webkit-scrollbar-thumb:hover {
   background: #00B833;
 }
+
+/* =====================================================================
+   REVISÃO DE INTERFACE (dez/2026)
+   Mantém a identidade FETEC; o verde fica para ações e destaques, e
+   cada status ganha sua própria cor. Regras aqui sobrepõem as anteriores.
+   ===================================================================== */
+:root {
+  --status-visita: #F5B638;
+  --status-garantia: #6AA8FF;
+  --status-aprovada: #00DC41;
+  --status-desistencia: #FF7A7A;
+  --perigo: #FF7A7A;
+}
+
+:root[data-theme="light"] {
+  --status-visita: #A15C00;
+  --status-garantia: #1D5BD8;
+  --status-aprovada: #0C8A3E;
+  --status-desistencia: #C0362C;
+  --perigo: #C0362C;
+}
+
+/* Menos caixa alta: só o nome do sistema continua em maiúsculas */
+.menu-item,
+.btn,
+.stat-card .label,
+.card-header h2,
+thead th,
+.modal h2,
+.form-group label,
+.filtro-data-label,
+.status-badge,
+.secao-em-construcao h2 {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.form-group label {
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+thead th {
+  font-size: 0.8em;
+}
+
+.menu-item {
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.stat-card .label {
+  font-size: 0.8em;
+}
+
+/* Topo mais compacto: sobra mais tela para a lista */
+.header {
+  padding: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.header .logo-fetec {
+  height: 38px !important;
+}
+
+.header h1 {
+  font-size: 1.15em;
+}
+
+/* Status: cada um com sua cor, na lista, nos cartões e nos contadores */
+.status-badge {
+  padding: 3px 10px;
+  font-size: 0.8em;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  background: transparent;
+}
+
+.status-visita { color: var(--status-visita); }
+.status-garantia { color: var(--status-garantia); }
+.status-aprovada { color: var(--status-aprovada); }
+.status-desistencia { color: var(--status-desistencia); }
+
+#sVisita { color: var(--status-visita); }
+#sGarantia { color: var(--status-garantia); }
+#sAprovada { color: var(--status-aprovada); }
+#sDesistencia { color: var(--status-desistencia); }
+
+/* OS atendida: marca na primeira coluna, sem desbotar os botões */
+tbody tr.os-atendida {
+  opacity: 1;
+}
+
+tbody tr.os-atendida td {
+  border-left: none;
+  color: var(--fetec-gray-lighter);
+}
+
+tbody tr.os-atendida td:first-child {
+  box-shadow: inset 4px 0 0 var(--fetec-green);
+}
+
+/* Botões de ação da linha */
+.acoes-linha {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.btn-acao {
+  color: var(--fetec-white);
+}
+
+.btn-acao:hover {
+  border-color: var(--fetec-green);
+}
+
+.acoes-linha .btn-acao-excluir {
+  margin-left: 8px;
+  color: var(--perigo);
+  border-color: color-mix(in srgb, var(--perigo) 45%, transparent);
+  background: transparent;
+}
+
+.acoes-linha .btn-acao-excluir:hover {
+  border-color: var(--perigo);
+}
+
+/* Foco visível para quem navega pelo teclado */
+.btn:focus-visible,
+.menu-item:focus-visible,
+.filtro-coluna:focus-visible,
+.btn-excluir-texto:focus-visible,
+.filtro-painel input:focus-visible {
+  outline: 2px solid var(--fetec-green);
+  outline-offset: 2px;
+}
+
+.celula-cidade {
+  white-space: nowrap;
+}
+
+/* ========== CELULAR: CARTÕES POR OS ========== */
+.lista-cartoes,
+.filtros-moveis {
+  display: none;
+}
+
+.lista-vazia {
+  padding: 24px 8px;
+  text-align: center;
+  color: var(--fetec-gray-lighter);
+}
+
+@media (max-width: 767px) {
+  .table-container {
+    display: none;
+  }
+
+  .lista-cartoes {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .filtros-moveis {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .filtros-moveis .filtro-coluna {
+    margin-top: 0;
+    padding: 8px 10px;
+    font-size: 0.85em;
+  }
+
+  /* Busca e datas ocupam a largura toda, um por linha */
+  .filters-bar .busca-com-dica,
+  .filters-bar .filtro-data-label {
+    width: 100%;
+  }
+
+  .filters-bar .filtro-data-label input,
+  .filters-bar .busca-com-dica input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .cartao-os {
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--fetec-border);
+    background: var(--fetec-dark);
+  }
+
+  .cartao-os.atendida {
+    border-left: 4px solid var(--fetec-green);
+  }
+
+  .cartao-os.atendida h3 {
+    color: var(--fetec-gray-lighter);
+  }
+
+  .cartao-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .cartao-topo h3 {
+    font-size: 1.05em;
+    line-height: 1.3;
+    color: var(--fetec-white);
+  }
+
+  .cartao-meta {
+    margin-top: 2px;
+    font-size: 0.8em;
+    color: var(--fetec-gray-lighter);
+  }
+
+  .cartao-endereco {
+    margin-top: 10px;
+    font-size: 0.95em;
+    line-height: 1.45;
+    color: var(--fetec-white);
+  }
+
+  .cartao-endereco strong {
+    color: var(--fetec-green-text);
+  }
+
+  .cartao-detalhes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 0.85em;
+  }
+
+  .cartao-detalhes span {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--fetec-gray-light);
+    color: var(--fetec-white);
+  }
+
+  .cartao-acoes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .cartao-acoes .btn {
+    flex-direction: column;
+    gap: 4px;
+    min-height: 56px;
+    padding: 8px 4px;
+    font-size: 0.75em;
+    font-weight: 600;
+    justify-content: center;
+    text-decoration: none;
+  }
+
+  .cartao-acoes .btn svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .cartao-rodape {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--fetec-border);
+  }
+
+  .cartao-atendida {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--fetec-white);
+    min-height: 40px;
+  }
+
+  .btn-excluir-texto {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 6px;
+    border: none;
+    background: none;
+    color: var(--perigo);
+    font: inherit;
+    font-size: 0.85em;
+    cursor: pointer;
+  }
+}
+
+/* Título da lista e botões principais na mesma linha */
+.card-header-acoes {
+  width: auto;
+  margin-left: auto;
+}
+
+.card-header .filters-bar {
+  width: 100%;
+}
+
+/* Linha da tabela mais compacta */
+.acoes-linha .btn-sm {
+  min-width: 34px;
+  padding: 6px;
+}
+
+.acoes-linha .btn-acao-excluir {
+  margin-left: 4px;
+}
+
+td:nth-child(7) {
+  white-space: nowrap;
+}
+
+thead th,
+tbody td {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+@media (max-width: 767px) {
+  /* Todas as ações do cartão em uma linha só */
+  .cartao-acoes {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 6px;
+  }
+
+  .cartao-acoes .btn {
+    font-size: 0.7em;
+    padding: 8px 2px;
+    min-width: 0;
+  }
+
+  /* As duas datas lado a lado */
+  .filters-bar .filtro-data-label {
+    width: calc(50% - 4px);
+  }
+
+  .filters-bar .filtro-data-label input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  .filters-bar .busca-com-dica {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}

@@ -7,7 +7,7 @@
   
   <!-- ESTILOS FETEC -->
   <!-- Ao publicar mudancas de CSS/JS, atualize o ?v= para o navegador nao usar a versao antiga -->
-  <link rel="stylesheet" href="css/styles.css?v=20261216b">
+  <link rel="stylesheet" href="css/styles.css?v=20261228c">
   
   <!-- FAVICON -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='45' fill='%2300DC41'/><text x='50' y='65' font-size='60' font-weight='bold' fill='%230A0A0A'>⚙</text></svg>">
@@ -116,6 +116,11 @@
           <label class="filtro-data-label">Até <input type="date" id="filtroDataFim" onchange="renderizar()"></label>
           <button type="button" class="btn btn-outline btn-sm" onclick="limparFiltroData()" title="Limpar filtro de data">✕ Limpar datas</button>
         </div>
+        <div class="filtros-moveis">
+          <button type="button" class="filtro-coluna" data-filtro="Cidade" onclick="event.stopPropagation(); alternarFiltroColuna('Cidade', this)" aria-haspopup="true" aria-expanded="false" aria-controls="painelFiltroCidade">Cidade: <span class="texto-filtro">Todos</span> ▾</button>
+          <button type="button" class="filtro-coluna" data-filtro="Periodo" onclick="event.stopPropagation(); alternarFiltroColuna('Periodo', this)" aria-haspopup="true" aria-expanded="false" aria-controls="painelFiltroPeriodo">Período: <span class="texto-filtro">Todos</span> ▾</button>
+          <button type="button" class="filtro-coluna" data-filtro="Status" onclick="event.stopPropagation(); alternarFiltroColuna('Status', this)" aria-haspopup="true" aria-expanded="false" aria-controls="painelFiltroStatus">Status: <span class="texto-filtro">Todos</span> ▾</button>
+        </div>
       </div>
       <div class="card-body">
         <div class="table-container">
@@ -125,14 +130,17 @@
                 <th>OS</th>
                 <th class="th-ordenavel" onclick="alternarOrdenacao('data')" title="Clique para ordenar por data">Data <span id="iconeOrdenacaoData">↕️</span></th>
                 <th class="th-ordenavel" onclick="alternarOrdenacao('cliente')" title="Clique para ordenar por cliente">Cliente <span id="iconeOrdenacaoCliente">↕️</span></th>
+                <th>Cidade
+                  <button type="button" class="filtro-coluna" id="btnFiltroCidade" data-filtro="Cidade" onclick="event.stopPropagation(); alternarFiltroColuna('Cidade', this)" aria-haspopup="true" aria-expanded="false" aria-controls="painelFiltroCidade" title="Filtrar por cidade"><span id="textoFiltroCidade" class="texto-filtro">Todos</span> ▾</button>
+                </th>
                 <th>Aparelho</th>
                 <th>Valor</th>
                 <th>Período
-                  <button type="button" class="filtro-coluna" id="btnFiltroPeriodo" onclick="event.stopPropagation(); alternarFiltroColuna('Periodo')" aria-haspopup="true" aria-expanded="false" aria-controls="painelFiltroPeriodo" title="Filtrar por período"><span id="textoFiltroPeriodo">Todos</span> ▾</button>
+                  <button type="button" class="filtro-coluna" id="btnFiltroPeriodo" data-filtro="Periodo" onclick="event.stopPropagation(); alternarFiltroColuna('Periodo', this)" aria-haspopup="true" aria-expanded="false" aria-controls="painelFiltroPeriodo" title="Filtrar por período"><span id="textoFiltroPeriodo" class="texto-filtro">Todos</span> ▾</button>
                 </th>
                 <th>Campanha</th>
                 <th class="th-ordenavel" onclick="alternarOrdenacao('status')" title="Clique para ordenar por status">Status <span id="iconeOrdenacaoStatus">↕️</span>
-                  <button type="button" class="filtro-coluna" id="btnFiltroStatus" onclick="event.stopPropagation(); alternarFiltroColuna('Status')" aria-haspopup="true" aria-expanded="false" aria-controls="painelFiltroStatus" title="Filtrar por status"><span id="textoFiltroStatus">Todos</span> ▾</button>
+                  <button type="button" class="filtro-coluna" id="btnFiltroStatus" data-filtro="Status" onclick="event.stopPropagation(); alternarFiltroColuna('Status', this)" aria-haspopup="true" aria-expanded="false" aria-controls="painelFiltroStatus" title="Filtrar por status"><span id="textoFiltroStatus" class="texto-filtro">Todos</span> ▾</button>
                 </th>
                 <th>Atendido</th>
                 <th>Ações</th>
@@ -141,6 +149,8 @@
             <tbody></tbody>
           </table>
         </div>
+        <!-- No celular a lista aparece como cartões (a tabela fica escondida) -->
+        <div class="lista-cartoes" id="listaCartoes"></div>
       </div>
     </div>
 
@@ -158,34 +168,34 @@
         <div class="form-grid">
           <!-- Linha 1 -->
           <div class="form-group">
-            <label>🔢 Número OS</label>
+            <label>Número OS</label>
             <input type="text" id="fNumeroOS" readonly>
           </div>
           <div class="form-group">
-            <label>📅 Data *</label>
+            <label>Data *</label>
             <input type="date" id="fData" required>
           </div>
           
           <!-- Linha 2 -->
           <div class="form-group">
-            <label>👤 Cliente *</label>
+            <label>Cliente *</label>
             <input type="text" id="fCliente" required placeholder="Nome do cliente">
           </div>
           <div class="form-group">
-            <label>☎️ Telefone</label>
+            <label>Telefone</label>
             <input type="tel" id="fTelefone" placeholder="(00) 0000-0000" inputmode="numeric" oninput="this.value = mascararTelefone(this.value)">
           </div>
 
           <!-- Linha 3 -->
           <div class="form-group">
-            <label>🔧 Aparelho *</label>
+            <label>Aparelho *</label>
             <div class="input-wrapper">
               <select id="fAparelho" required></select>
               <button type="button" class="btn-add" onclick="abrirModalNovoItem('aparelho')" title="Adicionar aparelho">+</button>
             </div>
           </div>
           <div class="form-group">
-            <label>🏷️ Marca</label>
+            <label>Marca</label>
             <div class="input-wrapper">
               <select id="fMarca"></select>
               <button type="button" class="btn-add" onclick="abrirModalNovoItem('marca')" title="Adicionar marca">+</button>
@@ -194,21 +204,26 @@
 
           <!-- Linha 4 -->
           <div class="form-group">
-            <label>🏠 Endereço</label>
+            <label>Endereço</label>
             <input type="text" id="fEndereco" placeholder="Rua, número">
           </div>
           <div class="form-group">
-            <label>📝 Complemento</label>
+            <label>Complemento</label>
             <input type="text" id="fComplemento" placeholder="Apto, sala, etc">
           </div>
 
           <!-- Linha 5 -->
           <div class="form-group">
-            <label>📮 CEP</label>
-            <input type="text" id="fCEP" placeholder="00000-000" inputmode="numeric" oninput="this.value = mascararCEP(this.value)">
+            <label>CEP</label>
+            <input type="text" id="fCEP" placeholder="00000-000" inputmode="numeric" oninput="this.value = mascararCEP(this.value); preencherCidadePeloCEP()">
           </div>
           <div class="form-group">
-            <label>⏰ Período da Visita</label>
+            <label for="fCidade">Cidade</label>
+            <input type="text" id="fCidade" list="listaCidades" placeholder="Preenchida pelo CEP" autocomplete="off">
+            <datalist id="listaCidades"></datalist>
+          </div>
+          <div class="form-group">
+            <label>Período da Visita</label>
             <select id="fPeriodo">
               <option value="">Selecione...</option>
               <option value="Manhã">🌅 Manhã (09:00-12:00)</option>
@@ -218,24 +233,24 @@
           
           <!-- Linha 6 -->
           <div class="form-group">
-            <label>💵 Valor Serviço (R$)</label>
+            <label>Valor Serviço (R$)</label>
             <input type="text" id="fVS" inputmode="numeric" placeholder="R$ 0,00" oninput="this.value = mascararMoeda(this.value)">
           </div>
           <div class="form-group">
-            <label>🛠️ Valor Peças (R$)</label>
+            <label>Valor Peças (R$)</label>
             <input type="text" id="fVP" inputmode="numeric" placeholder="R$ 0,00" oninput="this.value = mascararMoeda(this.value)">
           </div>
 
           <!-- Linha 7 -->
           <div class="form-group">
-            <label>📢 Campanha</label>
+            <label>Campanha</label>
             <div class="input-wrapper">
               <select id="fCampanha"></select>
               <button type="button" class="btn-add" onclick="abrirModalNovoItem('campanha')" title="Adicionar campanha">+</button>
             </div>
           </div>
           <div class="form-group">
-            <label>🎯 Status</label>
+            <label>Status</label>
             <select id="fStatus">
               <option value="Visita">🟠 Visita</option>
               <option value="Garantia">🔄 Garantia</option>
@@ -246,7 +261,7 @@
           
           <!-- Linha 8 - Full Width -->
           <div class="form-group full-width">
-            <label>📌 Observações</label>
+            <label>Observações</label>
             <textarea id="fObs" placeholder="Notas adicionais, recomendações, etc"></textarea>
           </div>
           
@@ -271,11 +286,11 @@
 
         <div class="form-grid">
           <div class="form-group">
-            <label>👨‍🔧 Nome do Técnico</label>
+            <label>Nome do Técnico</label>
             <input type="text" id="fWhatsappNome" required placeholder="Nome do técnico">
           </div>
           <div class="form-group">
-            <label>☎️ Telefone do Técnico</label>
+            <label>Telefone do Técnico</label>
             <input type="tel" id="fWhatsappTelefone" required placeholder="(00) 00000-0000" inputmode="numeric" oninput="this.value = mascararTelefone(this.value)">
           </div>
 
@@ -342,6 +357,10 @@
     <label><input type="checkbox" value="Tarde" onchange="renderizar()"> 🌤️ Tarde</label>
     <button type="button" class="btn btn-outline btn-sm" onclick="limparFiltroColuna('Periodo')">✕ Limpar</button>
   </div>
+  <div class="filtro-painel" id="painelFiltroCidade" role="group" aria-label="Filtrar por cidade" hidden>
+    <div class="opcoes-filtro" id="opcoesFiltroCidade"></div>
+    <button type="button" class="btn btn-outline btn-sm" onclick="limparFiltroColuna('Cidade')">✕ Limpar</button>
+  </div>
   <div class="filtro-painel" id="painelFiltroStatus" role="group" aria-label="Filtrar por status" hidden>
     <label><input type="checkbox" value="Visita" onchange="renderizar()"> 🟠 Visita</label>
     <label><input type="checkbox" value="Garantia" onchange="renderizar()"> 🔄 Garantia</label>
@@ -350,8 +369,9 @@
     <button type="button" class="btn btn-outline btn-sm" onclick="limparFiltroColuna('Status')">✕ Limpar</button>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Biblioteca do Supabase servida pelo proprio site (sem depender de CDN externo) -->
+  <script src="js/vendor/supabase-js-2.112.4.js"></script>
   <!-- Tipo "module" permite usar import/export -->
-  <script type="module" src="js/app.js?v=20261216b"></script>
+  <script type="module" src="js/app.js?v=20261228c"></script>
 </body>
 </html>

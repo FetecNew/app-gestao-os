@@ -153,6 +153,7 @@ async function carregarOS() {
     
     lista_os = data || [];
     console.log(`✅ ${lista_os.length} OS carregadas`);
+    completarCidadesPendentes();
   } catch (err) {
     console.error('❌ Erro:', err);
     exibirToast('Erro de conexão', 'erro');
@@ -184,6 +185,7 @@ async function salvarOS() {
     endereco: document.getElementById('fEndereco').value.trim(),
     complemento: document.getElementById('fComplemento').value.trim(),
     cep: document.getElementById('fCEP').value.trim(),
+    cidade: document.getElementById('fCidade').value.trim() || null,
     aparelho: document.getElementById('fAparelho').value.trim(),
     marca: document.getElementById('fMarca').value.trim(),
     valor_servico: desmascararMoeda(document.getElementById('fVS').value) || 0,
@@ -260,7 +262,7 @@ function verOS(id) {
   preencherForm(os);
   habilitarEdicao(false);
   
-  document.querySelector('.form-actions').innerHTML =
+  document.querySelector('#modalFundo .form-actions').innerHTML =
     '<button type="button" class="btn btn-warning" onclick="editarOS('+os.id+')">✏️ Editar</button>' +
     '<button type="button" class="btn btn-success" onclick="imprimirOS('+os.id+')">🖨️ Imprimir</button>' +
     '<button type="button" class="btn btn-danger" onclick="fecharModal()">Fechar</button>';
@@ -285,7 +287,7 @@ function editarOS(id) {
   preencherForm(os);
   habilitarEdicao(true);
   
-  document.querySelector('.form-actions').innerHTML = 
+  document.querySelector('#modalFundo .form-actions').innerHTML = 
     '<button type="button" class="btn btn-danger" onclick="fecharModal()">Cancelar</button>' +
     '<button type="submit" class="btn btn-success">Salvar Alterações</button>';
   
@@ -308,6 +310,8 @@ function preencherForm(os) {
   document.getElementById('fEndereco').value = os.endereco || '';
   document.getElementById('fComplemento').value = os.complemento || '';
   document.getElementById('fCEP').value = mascararCEP(os.cep || '');
+  document.getElementById('fCidade').value = os.cidade || '';
+  cepConsultadoNoFormulario = apenasDigitosCEP(os.cep);
   document.getElementById('fVS').value = mascararMoeda(String(Math.round((os.valor_servico || 0) * 100)));
   document.getElementById('fVP').value = mascararMoeda(String(Math.round((os.valor_pecas || 0) * 100)));
   document.getElementById('fPeriodo').value = os.periodo_visita || 'Manhã';
@@ -361,25 +365,130 @@ function alternarOrdenacao(campo) {
 }
 
 // ========== FILTROS DE COLUNA (SELEÇÃO MÚLTIPLA) ==========
-const FILTROS_COLUNA = ['Periodo', 'Status'];
+const FILTROS_COLUNA = ['Cidade', 'Periodo', 'Status'];
+
+const SEM_CEP = 'Sem CEP';
+const CIDADE_NAO_IDENTIFICADA = 'Cidade não identificada';
+
+function apenasDigitosCEP(cep) {
+  return String(cep || '').replace(/\D/g, '');
+}
+
+// Cidade gravada na OS; enquanto não houver, usa a faixa de CEP das cidades atendidas
+function cidadeDaOS(os) {
+  if (os.cidade && os.cidade.trim()) return os.cidade.trim();
+  const cep = apenasDigitosCEP(os.cep);
+  if (cep.length !== 8) return SEM_CEP;
+  const faixa = Number(cep.slice(0, 5));
+  if (faixa >= 12200 && faixa <= 12249) return 'São José dos Campos';
+  if (faixa >= 12300 && faixa <= 12349) return 'Jacareí';
+  return CIDADE_NAO_IDENTIFICADA;
+}
+
+// Consulta o nome da cidade no ViaCEP (serviço público; só o CEP é enviado)
+const cacheCEP = new Map();
+async function buscarCidadePorCEP(cep) {
+  const digitos = apenasDigitosCEP(cep);
+  if (digitos.length !== 8) return null;
+  if (cacheCEP.has(digitos)) return cacheCEP.get(digitos);
+  try {
+    const resposta = await fetch(`https://viacep.com.br/ws/${digitos}/json/`);
+    const dados = resposta.ok ? await resposta.json() : null;
+    const resultado = dados && !dados.erro ? { cidade: dados.localidade, logradouro: dados.logradouro, bairro: dados.bairro } : null;
+    cacheCEP.set(digitos, resultado);
+    return resultado;
+  } catch (err) {
+    console.warn('⚠️ Não foi possível consultar o CEP', digitos, err);
+    return null;
+  }
+}
+
+// No formulário: CEP completo preenche a cidade (e o endereço, se ainda estiver vazio)
+let cepConsultadoNoFormulario = '';
+async function preencherCidadePeloCEP() {
+  const digitos = apenasDigitosCEP(document.getElementById('fCEP').value);
+  if (digitos.length !== 8 || digitos === cepConsultadoNoFormulario) return;
+  cepConsultadoNoFormulario = digitos;
+  const resultado = await buscarCidadePorCEP(digitos);
+  if (!resultado || apenasDigitosCEP(document.getElementById('fCEP').value) !== digitos) return;
+  document.getElementById('fCidade').value = resultado.cidade;
+  const endereco = document.getElementById('fEndereco');
+  if (!endereco.value.trim() && resultado.logradouro) {
+    endereco.value = [resultado.logradouro, resultado.bairro].filter(Boolean).join(', ') + ', ';
+  }
+}
+
+// OS antigas sem cidade: consulta os CEPs uma vez e grava, sem travar a tela
+let completandoCidades = false;
+async function completarCidadesPendentes() {
+  if (completandoCidades) return;
+  const pendentes = lista_os.filter(os => !os.cidade && apenasDigitosCEP(os.cep).length === 8);
+  if (pendentes.length === 0) return;
+  completandoCidades = true;
+  try {
+    const porCEP = new Map();
+    pendentes.forEach(os => {
+      const cep = apenasDigitosCEP(os.cep);
+      if (!porCEP.has(cep)) porCEP.set(cep, []);
+      porCEP.get(cep).push(os);
+    });
+    let alterou = false;
+    for (const [cep, lista] of [...porCEP].slice(0, 60)) {
+      const resultado = await buscarCidadePorCEP(cep);
+      if (!resultado?.cidade) continue;
+      const { error } = await supabase
+        .from(TABELA_ORDENS_SERVICO)
+        .update({ cidade: resultado.cidade })
+        .in('id', lista.map(os => os.id));
+      if (error) { console.warn('⚠️ Não foi possível gravar a cidade:', error); continue; }
+      lista.forEach(os => { os.cidade = resultado.cidade; });
+      alterou = true;
+    }
+    if (alterou) renderizar();
+  } finally {
+    completandoCidades = false;
+  }
+}
+
+// Opções do filtro e sugestões do formulário: as cidades que existem nas OS
+let assinaturaCidades = '';
+function atualizarOpcoesCidade() {
+  const fixas = [SEM_CEP, CIDADE_NAO_IDENTIFICADA];
+  const cidades = [...new Set(lista_os.map(cidadeDaOS))]
+    .sort((a, b) => (fixas.includes(a) - fixas.includes(b)) || a.localeCompare(b, 'pt-BR'));
+  const assinatura = cidades.join('|');
+  if (assinatura === assinaturaCidades) return;
+  assinaturaCidades = assinatura;
+  const marcadas = obterFiltroColuna('Cidade');
+  document.getElementById('opcoesFiltroCidade').innerHTML = cidades.map(cidade =>
+    `<label><input type="checkbox" value="${esc(cidade)}" onchange="renderizar()" ${marcadas.includes(cidade) ? 'checked' : ''}> ${esc(cidade)}</label>`
+  ).join('');
+  document.getElementById('listaCidades').innerHTML = cidades
+    .filter(cidade => !fixas.includes(cidade))
+    .map(cidade => `<option value="${esc(cidade)}"></option>`).join('');
+}
+
+let ancoraFiltroAberto = null; // botão que abriu o painel (tabela ou barra do celular)
 
 function obterFiltroColuna(coluna) {
   return [...document.querySelectorAll(`#painelFiltro${coluna} input:checked`)].map(item => item.value);
 }
 
 function atualizarBotaoFiltro(coluna, marcados) {
-  document.getElementById(`textoFiltro${coluna}`).textContent =
-    marcados.length === 0 ? 'Todos'
-      : marcados.length === 1 ? marcados[0]
-        : `${marcados.length} selecionados`;
-  const botao = document.getElementById(`btnFiltro${coluna}`);
-  botao.classList.toggle('ativo', marcados.length > 0);
-  botao.title = marcados.length > 0 ? `Filtrando: ${marcados.join(', ')}` : 'Filtrar (marque um ou mais itens)';
+  const texto = marcados.length === 0 ? 'Todos'
+    : marcados.length === 1 ? marcados[0]
+      : `${marcados.length} selecionados`;
+  document.querySelectorAll(`[data-filtro="${coluna}"]`).forEach(botao => {
+    botao.querySelector('.texto-filtro').textContent = texto;
+    botao.classList.toggle('ativo', marcados.length > 0);
+    const nome = { Cidade: 'cidade', Periodo: 'período', Status: 'status' }[coluna];
+    botao.title = marcados.length > 0 ? `Filtrando ${nome}: ${marcados.join(', ')}` : `Filtrar por ${nome} (marque um ou mais itens)`;
+  });
 }
 
 function posicionarPainelFiltro(coluna) {
   const painel = document.getElementById(`painelFiltro${coluna}`);
-  const botao = document.getElementById(`btnFiltro${coluna}`).getBoundingClientRect();
+  const botao = (ancoraFiltroAberto || document.getElementById(`btnFiltro${coluna}`)).getBoundingClientRect();
   const maxEsquerda = document.documentElement.clientWidth - painel.offsetWidth - 8;
   const maxTopo = window.innerHeight - painel.offsetHeight - 8;
   painel.style.top = `${Math.max(8, Math.min(botao.bottom + 4, maxTopo))}px`;
@@ -389,17 +498,19 @@ function posicionarPainelFiltro(coluna) {
 function fecharFiltrosColuna() {
   FILTROS_COLUNA.forEach(coluna => {
     document.getElementById(`painelFiltro${coluna}`).hidden = true;
-    document.getElementById(`btnFiltro${coluna}`).setAttribute('aria-expanded', 'false');
   });
+  document.querySelectorAll('[data-filtro]').forEach(botao => botao.setAttribute('aria-expanded', 'false'));
 }
 
-function alternarFiltroColuna(coluna) {
+function alternarFiltroColuna(coluna, botao) {
   const painel = document.getElementById(`painelFiltro${coluna}`);
-  const abrir = painel.hidden;
+  const ancora = botao || document.getElementById(`btnFiltro${coluna}`);
+  const abrir = painel.hidden || ancoraFiltroAberto !== ancora;
   fecharFiltrosColuna();
   if (!abrir) return;
+  ancoraFiltroAberto = ancora;
   painel.hidden = false;
-  document.getElementById(`btnFiltro${coluna}`).setAttribute('aria-expanded', 'true');
+  ancora.setAttribute('aria-expanded', 'true');
   posicionarPainelFiltro(coluna);
   painel.querySelector('input').focus({ preventScroll: true });
 }
@@ -422,12 +533,63 @@ document.addEventListener('keydown', (evento) => {
   const coluna = evento.key === 'Escape' && painelFiltroAberto();
   if (!coluna) return;
   fecharFiltrosColuna();
-  document.getElementById(`btnFiltro${coluna}`).focus();
+  (ancoraFiltroAberto || document.getElementById(`btnFiltro${coluna}`)).focus();
 });
 ['scroll', 'resize'].forEach(tipo => window.addEventListener(tipo, () => {
   const coluna = painelFiltroAberto();
   if (coluna) posicionarPainelFiltro(coluna);
 }, true));
+
+// ========== ÍCONES E APOIO DA LISTA ==========
+const icone = (caminho) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${caminho}</svg>`;
+const ICONES = {
+  ver: icone('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  editar: icone('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  excluir: icone('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>'),
+  ligar: icone('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>'),
+  mapa: icone('<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>')
+};
+
+// Evita que textos digitados (nome, endereço...) virem HTML na tela
+function esc(valor) {
+  return String(valor ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const CLASSE_STATUS = { 'Visita': 'status-visita', 'Garantia': 'status-garantia', 'Aprovada': 'status-aprovada', 'Desistência': 'status-desistencia' };
+
+function linkMapa(os) {
+  const partes = [os.endereco, ![SEM_CEP, CIDADE_NAO_IDENTIFICADA].includes(cidadeDaOS(os)) ? cidadeDaOS(os) : '', os.cep].filter(Boolean);
+  return partes.length ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(partes.join(', '))}` : '';
+}
+
+function cartaoOS(os) {
+  const telefone = String(os.telefone || '').replace(/\D/g, '');
+  const mapa = linkMapa(os);
+  const endereco = [os.endereco, os.complemento].filter(Boolean).join(' – ');
+  return `
+    <article class="cartao-os ${os.atendido ? 'atendida' : ''}">
+      <div class="cartao-topo">
+        <div>
+          <h3>${esc(os.cliente)}</h3>
+          <p class="cartao-meta">OS ${esc(os.numero_os)}, ${formatarData(os.data_abertura)}</p>
+        </div>
+        <span class="status-badge ${CLASSE_STATUS[os.status] || ''}">${esc(os.status)}</span>
+      </div>
+      <p class="cartao-endereco"><strong>${cidadeDaOS(os)}</strong>${endereco ? '<br>' + esc(endereco) : ''}</p>
+      <p class="cartao-detalhes"><span>${os.periodo_visita ? esc(os.periodo_visita) : 'Sem período'}</span><span>${esc(os.aparelho)}${os.marca ? ' ' + esc(os.marca) : ''}</span><span class="somente-admin">${formatarMoeda((os.valor_servico || 0) + (os.valor_pecas || 0))}</span></p>
+      <div class="cartao-acoes">
+        ${telefone ? `<a class="btn btn-acao" href="tel:${telefone}">${ICONES.ligar}<span>Ligar</span></a>` : ''}
+        <button type="button" class="btn btn-acao" onclick="abrirModalWhatsapp(${os.id})">${ICONE_WHATSAPP}<span>WhatsApp</span></button>
+        ${mapa ? `<a class="btn btn-acao" href="${mapa}" target="_blank" rel="noopener">${ICONES.mapa}<span>Mapa</span></a>` : ''}
+        <button type="button" class="btn btn-acao" onclick="verOS(${os.id})">${ICONES.ver}<span>Ver</span></button>
+        <button type="button" class="btn btn-acao" onclick="editarOS(${os.id})">${ICONES.editar}<span>Editar</span></button>
+      </div>
+      <div class="cartao-rodape">
+        <label class="cartao-atendida"><input type="checkbox" class="checkbox-atendido" ${os.atendido ? 'checked' : ''} onchange="marcarAtendido(${os.id}, this.checked)"> Atendida</label>
+        <button type="button" class="btn-excluir-texto" onclick="excluirOS(${os.id})">${ICONES.excluir} Excluir</button>
+      </div>
+    </article>`;
+}
 
 // ========== RENDERIZAR TABELA ==========
 function renderizar() {
@@ -443,6 +605,9 @@ function renderizar() {
   // Nenhum item marcado = sem filtro na coluna
   const periodosMarcados = obterFiltroColuna('Periodo');
   const statusMarcados = obterFiltroColuna('Status');
+  atualizarOpcoesCidade();
+  const cidadesMarcadas = obterFiltroColuna('Cidade');
+  atualizarBotaoFiltro('Cidade', cidadesMarcadas);
   atualizarBotaoFiltro('Periodo', periodosMarcados);
   atualizarBotaoFiltro('Status', statusMarcados);
 
@@ -463,7 +628,9 @@ function renderizar() {
     const matchPeriodo = periodosMarcados.length === 0 || periodosMarcados.includes(os.periodo_visita);
     const matchStatus = statusMarcados.length === 0 || statusMarcados.includes(os.status);
 
-    return matchBusca && matchDataInicio && matchDataFim && matchPeriodo && matchStatus;
+    const matchCidade = cidadesMarcadas.length === 0 || cidadesMarcadas.includes(cidadeDaOS(os));
+
+    return matchBusca && matchDataInicio && matchDataFim && matchPeriodo && matchStatus && matchCidade;
   });
 
   // Ordenar pela coluna escolhida pelo usuário (data, cliente ou status)
@@ -488,38 +655,45 @@ function renderizar() {
   // Limpar tabela
   const tbody = document.querySelector('tbody');
   tbody.innerHTML = '';
+  const listaCartoes = document.getElementById('listaCartoes');
+  listaCartoes.innerHTML = filtrados.length
+    ? filtrados.map(cartaoOS).join('')
+    : '<p class="lista-vazia">Nenhuma OS encontrada com esses filtros.</p>';
   
   if (filtrados.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; padding: 20px; color: #999;">Nenhuma OS encontrada</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; padding: 20px; color: #999;">Nenhuma OS encontrada</td></tr>';
     return;
   }
 
   // Preencher tabela
   filtrados.forEach(os => {
     const tr = document.createElement('tr');
-    const statusClass = `status-${os.status.toLowerCase().replace(' ', '')}`;
+    const statusClass = CLASSE_STATUS[os.status] || '';
     if (os.atendido) tr.classList.add('os-atendida');
 
     // Definir ícone do período
     const iconePeriodo = os.periodo_visita === 'Manhã' ? '🌅' : '🌤️';
 
     tr.innerHTML = `
-      <td>${os.numero_os}</td>
+      <td>${esc(os.numero_os)}</td>
       <td>${formatarData(os.data_abertura)}</td>
-      <td>${os.cliente}</td>
-      <td>${os.aparelho}${os.marca ? ' (' + os.marca + ')' : ''}</td>
+      <td>${esc(os.cliente)}</td>
+      <td class="celula-cidade">${cidadeDaOS(os)}</td>
+      <td>${esc(os.aparelho)}${os.marca ? ' (' + esc(os.marca) + ')' : ''}</td>
       <td>${formatarMoeda(os.valor_servico + os.valor_pecas)}</td>
       <td>${iconePeriodo} ${os.periodo_visita || '-'}</td>
-      <td>${os.campanha ? 'Camp. ' + os.campanha : '-'}</td>
-      <td><span class="status-badge ${statusClass}">${os.status}</span></td>
+      <td>${os.campanha ? 'Camp. ' + esc(os.campanha) : '-'}</td>
+      <td><span class="status-badge ${statusClass}">${esc(os.status)}</span></td>
       <td style="text-align: center;">
         <input type="checkbox" class="checkbox-atendido" ${os.atendido ? 'checked' : ''} onchange="marcarAtendido(${os.id}, this.checked)" title="Marcar como atendida">
       </td>
-      <td style="display: flex; gap: 5px;">
-        <button class="btn btn-sm btn-acao" onclick="verOS(${os.id})" title="Ver">👁️</button>
-        <button class="btn btn-sm btn-acao" onclick="editarOS(${os.id})" title="Editar">✏️</button>
-        <button class="btn btn-sm btn-acao" onclick="abrirModalWhatsapp(${os.id})" title="Enviar por WhatsApp">${ICONE_WHATSAPP}</button>
-        <button class="btn btn-sm btn-acao btn-acao-excluir" onclick="excluirOS(${os.id})" title="Deletar">🗑️</button>
+      <td>
+        <div class="acoes-linha">
+          <button class="btn btn-sm btn-acao" onclick="verOS(${os.id})" title="Ver OS" aria-label="Ver OS">${ICONES.ver}</button>
+          <button class="btn btn-sm btn-acao" onclick="editarOS(${os.id})" title="Editar OS" aria-label="Editar OS">${ICONES.editar}</button>
+          <button class="btn btn-sm btn-acao" onclick="abrirModalWhatsapp(${os.id})" title="Enviar por WhatsApp" aria-label="Enviar por WhatsApp">${ICONE_WHATSAPP}</button>
+          <button class="btn btn-sm btn-acao btn-acao-excluir" onclick="excluirOS(${os.id})" title="Excluir OS" aria-label="Excluir OS">${ICONES.excluir}</button>
+        </div>
       </td>
     `;
     tbody.appendChild(tr);
@@ -594,9 +768,11 @@ function abrirNovaOS() {
   document.getElementById('fNumeroOS').value = gerarNumeroOS();
   document.getElementById('fData').value = obterDataLocalISO();
   document.getElementById('fPeriodo').value = 'Manhã';
+  document.getElementById('fCidade').value = '';
+  cepConsultadoNoFormulario = '';
   habilitarEdicao(true);
   
-  document.querySelector('.form-actions').innerHTML = 
+  document.querySelector('#modalFundo .form-actions').innerHTML = 
     '<button type="button" class="btn btn-danger" onclick="fecharModal()">Cancelar</button>' +
     '<button type="submit" class="btn btn-success">Salvar</button>';
   
@@ -809,6 +985,7 @@ document.addEventListener('DOMContentLoaded', inicializar);
 window.salvarOS = salvarOS;
 window.excluirOS = excluirOS;
 window.renderizar = renderizar;
+window.preencherCidadePeloCEP = preencherCidadePeloCEP;
 window.alternarFiltroColuna = alternarFiltroColuna;
 window.limparFiltroColuna = limparFiltroColuna;
 window.abrirNovaOS = abrirNovaOS;
